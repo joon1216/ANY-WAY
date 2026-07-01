@@ -771,7 +771,12 @@ export default function ChatScreen() {
         const mappedMessages: Message[] = msgData.map((m: any) =>
           messageFromApiPayload(m, me?.name),
         );
-        setMessages(mappedMessages);
+        // 소켓으로 먼저 도착한 메시지(히스토리 로드 중 수신)가 덮어씌워지지 않도록 병합
+        const historyIds = new Set(mappedMessages.map((m) => m.id));
+        setMessages((prev) => {
+          const socketOnlyMsgs = prev.filter((m) => !historyIds.has(m.id));
+          return [...mappedMessages, ...socketOnlyMsgs];
+        });
       } catch (error) {
         console.error("[chat] 데이터 로딩 실패:", error);
         if (!cancelled && currentLoadSeq === chatLoadSeqRef.current) {
@@ -809,7 +814,10 @@ export default function ChatScreen() {
 
       void (async () => {
         try {
-          const roomRes = await apiClient.get(`chat/rooms/${roomId}/`);
+          const [roomRes, msgRes] = await Promise.all([
+            apiClient.get(`chat/rooms/${roomId}/`),
+            apiClient.get(`chat/rooms/${roomId}/messages/`),
+          ]);
           const mappedUsers = mapRoomDataToUsers(roomRes.data);
           setUsers(mappedUsers);
           const me = mappedUsers.find((u) => u.userId === myUserId);
@@ -822,8 +830,19 @@ export default function ChatScreen() {
             setPrice,
             setDepartureTime,
           });
+          const msgData = Array.isArray(msgRes.data)
+            ? msgRes.data
+            : msgRes.data.results || [];
+          const refreshedMsgs: Message[] = msgData.map((m: any) =>
+            messageFromApiPayload(m, me?.name),
+          );
+          const refreshedIds = new Set(refreshedMsgs.map((m) => m.id));
+          setMessages((prev) => {
+            const socketOnlyMsgs = prev.filter((m) => !refreshedIds.has(m.id));
+            return [...refreshedMsgs, ...socketOnlyMsgs];
+          });
         } catch (e) {
-          console.error("[chat] 포그라운드 참가자 동기화 실패:", e);
+          console.error("[chat] 포그라운드 동기화 실패:", e);
         }
       })();
     });

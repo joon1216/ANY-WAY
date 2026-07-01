@@ -471,6 +471,7 @@ class ChatRoomViewSet(viewsets.ModelViewSet):
                 chat_room,
                 "모든 정산이 완료되었습니다. 채팅방이 종료됩니다.",
             )
+        broadcast_chat_participants_updated(chat_room)
         return Response({"detail": "확인 완료"}, status=status.HTTP_200_OK)
 
     @action(detail=True, methods=["get"], url_path="settlement")

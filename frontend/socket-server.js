@@ -33,7 +33,11 @@ const server = http.createServer((req, res) => {
           );
         }
 
+        console.log(
+          `[socket-server] event="${event}" clients=${io.engine.clientsCount} payload=${JSON.stringify(data).slice(0, 120)}`,
+        );
         io.emit(event, data);
+        console.log(`[socket-server] emitted "${event}" to ${io.engine.clientsCount} client(s)`);
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ success: true }));
       } catch (err) {
