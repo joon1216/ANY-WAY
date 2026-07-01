@@ -238,8 +238,11 @@ SIMPLE_JWT = {
 
 SOCKET_SERVER_URL = os.environ.get(
     "SOCKET_SERVER_URL",
-    "http://100.127.6.89:3001",
+    "http://localhost:3001",
 )
+
+# 소켓 브로드캐스트 등 request 객체가 없는 맥락에서 미디어 절대 URL 생성에 사용
+SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000")
 
 # --- 15. 커스텀 유저 모델 설정 ---
 # 'users' 앱의 'User' 모델을 통합 인증 모델로 사용합니다.

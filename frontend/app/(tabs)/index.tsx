@@ -227,9 +227,12 @@ const PartySection = ({
   const paginationX = useRef(0);
   const scrollXValue = useRef(0);
 
-  scrollX.addListener(({ value }) => {
-    scrollXValue.current = value;
-  });
+  useEffect(() => {
+    const id = scrollX.addListener(({ value }) => {
+      scrollXValue.current = value;
+    });
+    return () => scrollX.removeListener(id);
+  }, [scrollX]);
 
   const maxScrollValue =
     contentWidth > scrollViewWidth ? contentWidth - scrollViewWidth : 0;
@@ -634,8 +637,6 @@ export default function TabIndexScreen() {
   };
 
   const confirmJoin = async () => {
-    console.log("=== 파티 참여: ", selectedParty);
-
     try {
       const response = await fetch(
         `${API_BASE_URL}/posts/${selectedParty.id}/join/`,
@@ -659,8 +660,8 @@ export default function TabIndexScreen() {
           postId: selectedParty.id || selectedParty.post?.id,
           roomId: selectedParty.chatroom_id || selectedParty.post?.chatroom_id,
           title: selectedParty.destination || "채팅방",
-          time: selectedParty.time,
-          departure_time: selectedParty.time,
+          time: selectedParty.time || selectedParty.formatted_boarding_time || selectedParty.boarding_time?.slice(11, 16),
+          departure_time: selectedParty.time || selectedParty.formatted_boarding_time || selectedParty.boarding_time?.slice(11, 16),
           maxParticipants: selectedParty.maxParticipants,
           isMyPost: String(selectedParty.isMyPost),
           hostId: selectedParty.author,
@@ -752,8 +753,6 @@ export default function TabIndexScreen() {
       max_members: recruitCount,
     };
 
-    console.log("=== API 전송 데이터 ===", payload);
-
     try {
       const response = await fetch(`${API_BASE_URL}/posts/create/`, {
         method: "POST",
@@ -788,8 +787,6 @@ export default function TabIndexScreen() {
         Alert.alert("오류", errorMessage);
         return;
       }
-
-      console.log("=== API 응답 ===", data);
 
       // 성공 시 목록 새로고침 후 채팅방으로 이동
       closeModalAnimated();

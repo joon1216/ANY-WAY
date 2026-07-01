@@ -18,11 +18,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useAuth } from "../context/AuthContext";
 import {
-  API_ORIGIN,
-  getApiDebugInfo,
-  getLoginRequestUrl,
-} from "@/constants/api";
-import {
   APP_FONT_FAMILY,
   TEXT_INPUT_OUTLINE_RESET,
 } from "@/constants/typography";
@@ -48,13 +43,6 @@ export default function LoginScreen() {
 
     setLoginErrorText(null);
     setSubmitting(true);
-    const finalLoginUrl = getLoginRequestUrl();
-    console.log("[login] 최종 요청 엔드포인트 URL (화면):", finalLoginUrl);
-    console.log("[login screen] submit", {
-      ...getApiDebugInfo(),
-      loginUrl: finalLoginUrl,
-      phase: "handleLogin_before_auth_login",
-    });
     try {
       const result = await login(email, password, autoLogin);
 
@@ -68,7 +56,6 @@ export default function LoginScreen() {
       setLoginErrorText(message);
       Alert.alert("로그인 실패", message);
     } catch (error) {
-      console.error("[login screen] 예외 (화면 catch)", error);
       const message =
         error instanceof Error
           ? error.message

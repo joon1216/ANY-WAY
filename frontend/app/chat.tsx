@@ -164,7 +164,7 @@ function mapRoomDataToUsers(roomData: any): User[] {
         userId: p.user_id,
         settlementShareId: share?.id ?? null,
         name: p.nickname,
-        studentId: p.nickname,
+        studentId: p.user_id != null ? String(p.user_id) : "",
         role: p.role,
         settlementStatus: share ? share.transfer_status : "WAITING",
         isPaid: share ? share.is_confirmed : false,
@@ -703,13 +703,13 @@ export default function ChatScreen() {
       socket.off("chat.message");
       socket.off("chat.participants.updated");
       socket.off("room.deleted");
-      socket.on("connect", () => {
-        console.log("[chat] socket connected:", socket.id);
-      });
+      socket.off("connect_error");
       socket.on("connect_error", (error: Error) => {
         console.error("[chat] socket connect_error:", error?.message ?? error);
       });
-      socket.on("reconnect", () => {
+      // socket.io v4에서 reconnect 이벤트는 Manager(socket.io)에서 발생함
+      socket.io.off("reconnect");
+      socket.io.on("reconnect", () => {
         void refreshRoomUsers();
       });
       socket.on("chat.message", onChatMessage);
@@ -726,7 +726,6 @@ export default function ChatScreen() {
       const socket = io(SOCKET_URL, {
         transports: ["websocket", "polling"],
         path: "/socket.io",
-        reconnectionAttempts: 10,
         reconnectionDelay: 1000,
       });
 
@@ -1106,31 +1105,57 @@ export default function ChatScreen() {
   const handleSendMessage = async () => {
     if (!inputText.trim()) return;
     const text = inputText.trim();
+
+    // Optimistic update: 서버 응답 전에 내 메시지를 즉시 화면에 추가
+    const optimisticId = `optimistic-${Date.now()}`;
+    const us = usersRef.current;
+    const meName = us.find((u) => u.userId === myUserId)?.name;
+    const optimisticMsg: Message = {
+      id: optimisticId,
+      type: "user_right",
+      content: text,
+      senderName: meName ?? "",
+      userId: meName ?? "",
+      time: "방금",
+    };
+    setMessages((prev) => [...prev, optimisticMsg]);
+    setInputText("");
+    const node = chatInputRef.current as unknown as HTMLTextAreaElement | null;
+    if (node) {
+      node.style.height = "auto";
+      node.style.overflowY = "hidden";
+    }
+    setMeasuredInputHeight(0);
+    requestAnimationFrame(() =>
+      flatListRef.current?.scrollToEnd({ animated: true }),
+    );
+
     try {
       const res = await apiClient.post(
         `chat/rooms/${roomId}/messages/`,
         { content: text },
       );
-      const data = res.data;
-      const us = usersRef.current;
-      const meName = us.find((u) => u.userId === myUserId)?.name;
-      const formatted = messageFromApiPayload(data, meName);
-      setMessages((prev) => {
-        if (prev.some((m) => m.id === formatted.id)) return prev;
-        return [...prev, formatted];
-      });
-      setInputText("");
-      // 전송 후 입력창 높이를 1줄로 완전히 복귀 (DOM 직접 리셋 + 상태 동기화)
-      const node = chatInputRef.current as unknown as HTMLTextAreaElement | null;
-      if (node) {
-        node.style.height = "auto";
-        node.style.overflowY = "hidden";
+      // POST 성공 → optimistic 메시지를 서버가 부여한 실제 id로 교체
+      try {
+        const data = res.data;
+        if (data?.id != null) {
+          const formatted = messageFromApiPayload(data, meName);
+          setMessages((prev) => {
+            const withoutOptimistic = prev.filter((m) => m.id !== optimisticId);
+            // 소켓이 이미 추가했을 수 있으므로 중복 확인
+            if (withoutOptimistic.some((m) => m.id === formatted.id)) {
+              return withoutOptimistic;
+            }
+            return [...withoutOptimistic, formatted];
+          });
+        }
+      } catch {
+        // 파싱 실패 시 optimistic 메시지 유지 — 소켓 이벤트가 나중에 교체함
       }
-      setMeasuredInputHeight(0);
-      requestAnimationFrame(() =>
-        flatListRef.current?.scrollToEnd({ animated: true }),
-      );
     } catch (error) {
+      // POST 실패 → optimistic 메시지 롤백 후 에러 표시
+      setMessages((prev) => prev.filter((m) => m.id !== optimisticId));
+      setInputText(text);
       console.error("[chat] 메시지 전송 실패:", error);
       Alert.alert("전송 실패", "메시지를 보내지 못했습니다.");
     }

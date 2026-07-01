@@ -38,12 +38,6 @@ export default function RequestScreen() {
       });
 
       const contentType = res.headers.get("content-type") || "";
-      console.log(
-        "password request res.status=",
-        res.status,
-        "content-type=",
-        contentType,
-      );
 
       if (contentType.includes("application/json")) {
         const json = (await res.json()) as ApiResponse;
@@ -54,15 +48,7 @@ export default function RequestScreen() {
           );
         }
       } else {
-        const text = await res.text();
-        console.warn(
-          "Non-JSON response from password request:",
-          text.slice(0, 200),
-        );
-        Alert.alert(
-          "오류",
-          `서버가 JSON 대신 HTML을 반환했습니다. 상태: ${res.status}\n${text.slice(0, 500)}`,
-        );
+        Alert.alert("오류", "서버 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
       }
     } catch (err) {
       Alert.alert("오류", String(err));

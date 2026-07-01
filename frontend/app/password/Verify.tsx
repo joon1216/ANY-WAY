@@ -86,7 +86,7 @@ export default function VerifyScreen() {
     <ThemedView style={styles.container}>
       <ThemedText type="title">인증코드 입력</ThemedText>
       <ThemedText type="subtitle">
-        발송된 코드(콘솔)를 확인하세요: {email}
+        {email} 로 발송된 인증코드를 입력해주세요.
       </ThemedText>
       <TextInput
         style={[styles.input, { backgroundColor: inputBg, color: inputColor }]}

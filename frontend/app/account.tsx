@@ -384,19 +384,28 @@ export default function AccountScreen() {
     >
       <Text style={styles.inputLabel}>{label}</Text>
       <View style={styles.inputInnerContainer}>
-        <RNTextInput
-          ref={ref}
-          style={[styles.textInput, !editable && { color: "#090A0A" }]} // editable false여도 검은색 유지
-          value={value}
-          onChangeText={onChangeText}
-          placeholder={placeholder}
-          placeholderTextColor="#C4C4C4"
-          keyboardType={keyboardType}
-          editable={editable && !onPress} // onPress가 있으면 직접 입력 방지
-          autoCapitalize="none"
-          // pointerEvents를 onPress가 있을 때는 'none'으로 하여 부모 Pressable이 이벤트를 받게 함
-          pointerEvents={onPress ? "none" : "auto"}
-        />
+        {onPress ? (
+          // RN Android에서 editable={false} controlled TextInput은 value 변경 미반영 이슈 있음
+          // → 선택 전용 필드는 Text 컴포넌트로 대체하여 항상 최신 값 표시
+          <Text
+            style={[styles.textInput, { color: value ? "#090A0A" : "#C4C4C4" }]}
+            numberOfLines={1}
+          >
+            {value || placeholder}
+          </Text>
+        ) : (
+          <RNTextInput
+            ref={ref}
+            style={[styles.textInput, !editable && { color: "#090A0A" }]}
+            value={value}
+            onChangeText={onChangeText}
+            placeholder={placeholder}
+            placeholderTextColor="#C4C4C4"
+            keyboardType={keyboardType}
+            editable={editable}
+            autoCapitalize="none"
+          />
+        )}
         {rightElement}
       </View>
     </Pressable>
@@ -699,7 +708,7 @@ const styles = StyleSheet.create({
     maxHeight: BANK_MODAL_SHEET_MAX_HEIGHT,
     overflow: "hidden",
     flexDirection: "column",
-    flexShrink: 1,
+    flexGrow: 1,
     zIndex: 1,
   },
   modalHeader: {

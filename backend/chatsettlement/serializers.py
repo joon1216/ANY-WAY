@@ -95,6 +95,11 @@ class SettlementShareSerializer(serializers.ModelSerializer):
         url = obj.transfer_proof_image.url
         if request:
             return request.build_absolute_uri(url)
+        # 소켓 브로드캐스트 등 request 객체가 없는 경우 SITE_URL 설정으로 절대 URL 생성
+        from django.conf import settings
+        site_url = getattr(settings, "SITE_URL", "").rstrip("/")
+        if site_url:
+            return f"{site_url}{url}"
         return url
 
 
