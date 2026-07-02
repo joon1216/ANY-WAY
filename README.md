@@ -77,5 +77,6 @@
 
 - [팀 원본 레포](https://github.com/Youkwol/ANY-WAY)
 - [APK 다운로드](https://github.com/joon1216/ANY-WAY/releases/tag/v1.0.0-demo)
+- [📋 포트폴리오 (Notion)](https://app.notion.com/p/ANY-WAY-39125aac28ea81cd91e9d3c38e8463c6?source=copy_link)
 
 ---
