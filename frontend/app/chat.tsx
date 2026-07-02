@@ -749,9 +749,13 @@ export default function ChatScreen() {
         const msgRes = await apiClient.get(`chat/rooms/${roomId}/messages/`);
         if (cancelled) return;
 
-        const msgData = Array.isArray(msgRes.data)
-          ? msgRes.data
-          : msgRes.data.results || [];
+        // 응답 구조 안전 파싱 (배열 / {results:[]} 둘 다 허용)
+        const rawData = msgRes.data;
+        const msgData: any[] = Array.isArray(rawData)
+          ? rawData
+          : Array.isArray(rawData?.results)
+            ? rawData.results
+            : [];
 
         const mappedUsers: User[] = mapRoomDataToUsers(roomData);
         setUsers(mappedUsers);
@@ -768,9 +772,11 @@ export default function ChatScreen() {
           setDepartureTime,
         });
 
-        const mappedMessages: Message[] = msgData.map((m: any) =>
-          messageFromApiPayload(m, me?.name),
-        );
+        // null 항목 필터 후 파싱 (m.id 접근 TypeError 방지)
+        const mappedMessages: Message[] = msgData
+          .filter((m) => m != null && m.id != null)
+          .map((m: any) => messageFromApiPayload(m, me?.name));
+
         // 소켓으로 먼저 도착한 메시지(히스토리 로드 중 수신)가 덮어씌워지지 않도록 병합
         const historyIds = new Set(mappedMessages.map((m) => m.id));
         setMessages((prev) => {
@@ -830,12 +836,15 @@ export default function ChatScreen() {
             setPrice,
             setDepartureTime,
           });
-          const msgData = Array.isArray(msgRes.data)
-            ? msgRes.data
-            : msgRes.data.results || [];
-          const refreshedMsgs: Message[] = msgData.map((m: any) =>
-            messageFromApiPayload(m, me?.name),
-          );
+          const rawRefreshData = msgRes.data;
+          const msgData: any[] = Array.isArray(rawRefreshData)
+            ? rawRefreshData
+            : Array.isArray(rawRefreshData?.results)
+              ? rawRefreshData.results
+              : [];
+          const refreshedMsgs: Message[] = msgData
+            .filter((m) => m != null && m.id != null)
+            .map((m: any) => messageFromApiPayload(m, me?.name));
           const refreshedIds = new Set(refreshedMsgs.map((m) => m.id));
           setMessages((prev) => {
             const socketOnlyMsgs = prev.filter((m) => !refreshedIds.has(m.id));
