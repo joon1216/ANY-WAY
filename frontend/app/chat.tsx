@@ -830,7 +830,7 @@ export default function ChatScreen() {
         chatSocketRef.current = null;
       }
     };
-  }, [roomId, myUserId]); // myUserId: null→값 전환 시 effect 재실행, 소켓 존재 가드로 중복 생성 차단
+  }, [roomId]);
 
   useEffect(() => {
     if (!roomId) return;
