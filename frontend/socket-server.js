@@ -64,12 +64,14 @@ const io = new Server(server, {
     credentials: false,
   },
   transports: ["websocket", "polling"],
+  pingTimeout: 60000,
+  pingInterval: 25000,
 });
 
 io.on("connection", (socket) => {
   console.log("Socket client connected:", socket.id);
-  socket.on("disconnect", () => {
-    console.log("Socket client disconnected:", socket.id);
+  socket.on("disconnect", (reason) => {
+    console.log("Socket client disconnected:", socket.id, "reason:", reason);
   });
 });
 
