@@ -576,6 +576,7 @@ export default function ChatScreen() {
     };
 
     const onChatMessage = (payload: any) => {
+      console.log("[chat] onChatMessage received, chat_room_id:", payload?.chat_room_id, "expected roomId:", roomId);
       const rid = payload?.chat_room_id;
       if (rid == null || String(rid) !== String(roomId)) return;
       const newMsg = payload?.message;
@@ -736,15 +737,9 @@ export default function ChatScreen() {
 
     const connectChatSocket = () => {
       console.log("[chat] connectChatSocket called, myUserId:", myUserIdRef.current, "roomId:", roomId);
-      if (chatSocketRef.current?.connected) {
-        console.log("[chat] socket already connected, skipping:", chatSocketRef.current.id);
-        return;
-      }
       if (chatSocketRef.current) {
-        console.log("[chat] disconnecting existing socket:", chatSocketRef.current.id);
-        chatSocketRef.current.removeAllListeners();
-        chatSocketRef.current.disconnect();
-        chatSocketRef.current = null;
+        console.log("[chat] socket already exists, skipping (id:", chatSocketRef.current.id, "connected:", chatSocketRef.current.connected, ")");
+        return;
       }
 
       const socket = io(SOCKET_URL, {
@@ -835,7 +830,7 @@ export default function ChatScreen() {
         chatSocketRef.current = null;
       }
     };
-  }, [roomId]); // myUserId 제거 — 소켓은 roomId 기준으로만 생성
+  }, [roomId, myUserId]); // myUserId: null→값 전환 시 effect 재실행, 소켓 존재 가드로 중복 생성 차단
 
   useEffect(() => {
     if (!roomId) return;
