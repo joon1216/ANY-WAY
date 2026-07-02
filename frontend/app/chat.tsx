@@ -552,6 +552,10 @@ export default function ChatScreen() {
       return;
     }
 
+    // myUserId가 확정된 후에만 소켓 연결 및 데이터 로드
+    // null일 때 early return → cleanup 없음 → disconnect 사이클 방지
+    if (!myUserId) return;
+
     let cancelled = false;
     const currentLoadSeq = ++chatLoadSeqRef.current;
 
