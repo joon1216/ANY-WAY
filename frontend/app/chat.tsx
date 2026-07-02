@@ -718,6 +718,7 @@ export default function ChatScreen() {
     };
 
     const connectChatSocket = () => {
+      console.log("[chat] connectChatSocket called");
       if (chatSocketRef.current) {
         chatSocketRef.current.removeAllListeners();
         chatSocketRef.current.disconnect();
