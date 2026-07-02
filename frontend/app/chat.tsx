@@ -461,9 +461,13 @@ export default function ChatScreen() {
   const usersRef = useRef<User[]>([]);
   const chatSocketRef = useRef<ReturnType<typeof io> | null>(null);
   const chatLoadSeqRef = useRef(0);
+  const myUserIdRef = useRef(myUserId);
   useEffect(() => {
     usersRef.current = users;
   }, [users]);
+  useEffect(() => {
+    myUserIdRef.current = myUserId;
+  }, [myUserId]);
 
   // 커스텀 Alert
   const [alertConfig, setAlertConfig] = useState({
@@ -591,21 +595,21 @@ export default function ChatScreen() {
         if (isPaymentStartedMessage) {
           setIsPriceSet(true);
           setIsArrivalConfirmed(true);
-          const me = usersRef.current.find((u) => u.userId === myUserId);
+          const me = usersRef.current.find((u) => u.userId === myUserIdRef.current);
           if (me && !me.isHost) {
             setIsDepositRequestReceived(true);
           }
           void refreshRoomUsers();
         }
         if (body.includes("결제 확인을 요청했어요")) {
-          const me = usersRef.current.find((u) => u.userId === myUserId);
+          const me = usersRef.current.find((u) => u.userId === myUserIdRef.current);
           if (me?.isHost) {
             showCustomAlert("알림", body);
           }
           void refreshRoomUsers();
         }
         if (body.includes("입금이 확인되었습니다")) {
-          const me = usersRef.current.find((u) => u.userId === myUserId);
+          const me = usersRef.current.find((u) => u.userId === myUserIdRef.current);
           if (me && !me.isHost) {
             setWaitingConfirmModalVisible(false);
             setCompleteModalVisible(true);
@@ -623,7 +627,7 @@ export default function ChatScreen() {
       setMessages((prev) => {
         if (prev.some((x) => x.id === String(newMsg.id))) return prev;
         const us = usersRef.current;
-        const meName = us.find((u) => u.userId === myUserId)?.name;
+        const meName = us.find((u) => u.userId === myUserIdRef.current)?.name;
         const formattedMsg = messageFromApiPayload(newMsg, meName);
         return [...prev, formattedMsg];
       });
@@ -635,7 +639,7 @@ export default function ChatScreen() {
     const onParticipantsUpdated = (payload: any) => {
       const rid = payload?.chat_room_id;
       if (rid == null || String(rid) !== String(roomId)) return;
-      const me = usersRef.current.find((u) => u.userId === myUserId);
+      const me = usersRef.current.find((u) => u.userId === myUserIdRef.current);
       const prevProofParticipantIds = new Set(
         usersRef.current
           .filter((u) => !u.isHost && u.paydoneImage)
@@ -686,8 +690,8 @@ export default function ChatScreen() {
 
       if (
         authorId != null &&
-        myUserId != null &&
-        Number(authorId) === Number(myUserId)
+        myUserIdRef.current != null &&
+        Number(authorId) === Number(myUserIdRef.current)
       ) {
         DeviceEventEmitter.emit("event.refreshPosts");
         return;
@@ -731,7 +735,11 @@ export default function ChatScreen() {
     };
 
     const connectChatSocket = () => {
-      console.log("[chat] connectChatSocket called, myUserId:", myUserId, "roomId:", roomId);
+      console.log("[chat] connectChatSocket called, myUserId:", myUserIdRef.current, "roomId:", roomId);
+      if (chatSocketRef.current?.connected) {
+        console.log("[chat] socket already connected, skipping:", chatSocketRef.current.id);
+        return;
+      }
       if (chatSocketRef.current) {
         console.log("[chat] disconnecting existing socket:", chatSocketRef.current.id);
         chatSocketRef.current.removeAllListeners();
@@ -777,7 +785,7 @@ export default function ChatScreen() {
         const mappedUsers: User[] = mapRoomDataToUsers(roomData);
         setUsers(mappedUsers);
 
-        const me = mappedUsers.find((u) => u.userId === myUserId);
+        const me = mappedUsers.find((u) => u.userId === myUserIdRef.current);
         setAmIPayer(me?.isHost || false);
 
         applyRoomMetaFromPayload(roomData, {
@@ -827,7 +835,7 @@ export default function ChatScreen() {
         chatSocketRef.current = null;
       }
     };
-  }, [roomId, myUserId]);
+  }, [roomId]); // myUserId 제거 — 소켓은 roomId 기준으로만 생성
 
   useEffect(() => {
     if (!roomId) return;
