@@ -704,16 +704,25 @@ export default function ChatScreen() {
     };
 
     const attachChatSocketListeners = (socket: ReturnType<typeof io>) => {
+      socket.off("connect");
+      socket.off("disconnect");
       socket.off("chat.message");
       socket.off("chat.participants.updated");
       socket.off("room.deleted");
       socket.off("connect_error");
+      socket.on("connect", () => {
+        console.log("[chat] socket connected:", socket.id);
+      });
+      socket.on("disconnect", (reason: string) => {
+        console.log("[chat] socket disconnected, reason:", reason);
+      });
       socket.on("connect_error", (error: Error) => {
-        console.error("[chat] socket connect_error:", error?.message ?? error);
+        console.error("[chat] socket connect_error:", error?.message, error);
       });
       // socket.io v4에서 reconnect 이벤트는 Manager(socket.io)에서 발생함
       socket.io.off("reconnect");
-      socket.io.on("reconnect", () => {
+      socket.io.on("reconnect", (attempt: number) => {
+        console.log("[chat] socket reconnected after", attempt, "attempts");
         void refreshRoomUsers();
       });
       socket.on("chat.message", onChatMessage);
@@ -722,10 +731,12 @@ export default function ChatScreen() {
     };
 
     const connectChatSocket = () => {
-      console.log("[chat] connectChatSocket called");
+      console.log("[chat] connectChatSocket called, myUserId:", myUserId, "roomId:", roomId);
       if (chatSocketRef.current) {
+        console.log("[chat] disconnecting existing socket:", chatSocketRef.current.id);
         chatSocketRef.current.removeAllListeners();
         chatSocketRef.current.disconnect();
+        chatSocketRef.current = null;
       }
 
       const socket = io(SOCKET_URL, {
@@ -733,6 +744,7 @@ export default function ChatScreen() {
         reconnectionAttempts: 5,
         reconnectionDelay: 1000,
       });
+      console.log("[chat] new socket created, connecting to:", SOCKET_URL);
 
       chatSocketRef.current = socket;
       setSocket(socket);
