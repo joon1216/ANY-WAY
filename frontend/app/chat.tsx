@@ -724,8 +724,8 @@ export default function ChatScreen() {
       }
 
       const socket = io(SOCKET_URL, {
-        transports: ["websocket", "polling"],
-        path: "/socket.io",
+        transports: ["websocket"],
+        reconnectionAttempts: 5,
         reconnectionDelay: 1000,
       });
 
